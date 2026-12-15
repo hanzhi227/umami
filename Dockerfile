@@ -3,6 +3,11 @@ ARG PNPM_VERSION="12.3.4"
 # Keep in sync with the prisma/@prisma/* versions in package.json
 ARG PRISMA_VERSION="7.10.0"
 
+FROM golang:1.26-alpine AS gateway
+WORKDIR /gateway
+COPY docker/gateway/*.go ./
+RUN go test main.go main_test.go && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /gateway/serve main.go
+
 # Install dependencies only when needed
 FROM node:${NODE_IMAGE_VERSION} AS deps
 ARG PNPM_VERSION
@@ -97,6 +102,8 @@ COPY --from=builder /app/generated ./generated
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+COPY --from=gateway /gateway/serve ./serve
 
 USER nextjs
 
