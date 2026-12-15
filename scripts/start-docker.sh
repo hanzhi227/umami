@@ -11,6 +11,11 @@
 set -e
 export PATH="$PWD/node_modules/.bin:$PATH"
 
+# This Railway branch reuses an existing 3.4.1 schema. Only check connectivity.
+if [ -n "$RAILWAY_ENVIRONMENT_ID" ]; then
+  export SKIP_DB_MIGRATION=1
+fi
 node scripts/check-db.js
 node scripts/update-tracker.js
-exec node server.js
+# Favor lower steady-state memory on small Railway services.
+exec node --optimize-for-size server.js
