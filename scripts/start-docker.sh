@@ -11,11 +11,11 @@
 set -e
 export PATH="$PWD/node_modules/.bin:$PATH"
 
-# This Railway branch reuses an existing 3.4.1 schema. Only check connectivity.
-if [ -n "$RAILWAY_ENVIRONMENT_ID" ]; then
-  export SKIP_DB_MIGRATION=1
-fi
 node scripts/check-db.js
 node scripts/update-tracker.js
-# Favor lower steady-state memory on small Railway services.
+
+# Next's standalone server binds to $HOSTNAME. Some runtimes (e.g. Podman pods)
+# overwrite it with the container hostname, which binds only to the pod IP and
+# breaks localhost healthchecks, so force all interfaces here.
+export HOSTNAME=0.0.0.0
 exec node --optimize-for-size server.js
